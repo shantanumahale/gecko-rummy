@@ -18,7 +18,7 @@ const PredictionDetail = () => {
 
   const [selectedOption, setSelectedOption] = useState(null);
   const [betAmount, setBetAmount] = useState('');
-  const [showResolve, setShowResolve] = useState(false);
+  const [showBettors, setShowBettors] = useState({});
 
   useEffect(() => {
     fetchPrediction(id);
@@ -70,11 +70,26 @@ const PredictionDetail = () => {
 
     const result = await resolvePrediction(id, optionId);
     if (result.success) {
-      setShowResolve(false);
       alert('Prediction resolved successfully!');
     } else {
       alert(result.message || 'Failed to resolve prediction');
     }
+  };
+
+  const toggleBettors = (optionId) => {
+    setShowBettors(prev => ({
+      ...prev,
+      [optionId]: !prev[optionId]
+    }));
+  };
+
+  const formatNumber = (num) => {
+    if (num >= 1000000) {
+      return (num / 1000000).toFixed(1) + 'M';
+    } else if (num >= 1000) {
+      return (num / 1000).toFixed(1) + 'K';
+    }
+    return num.toString();
   };
 
   if (loading || !currentPrediction) {
@@ -104,7 +119,7 @@ const PredictionDetail = () => {
       <div className="prediction-info-grid">
         <div className="info-card">
           <span className="info-label">Total Pool</span>
-          <span className="info-value">{currentPrediction.totalCoins} coins</span>
+          <span className="info-value">{formatNumber(currentPrediction.totalCoins)} coins</span>
         </div>
         <div className="info-card">
           <span className="info-label">Total Bets</span>
@@ -123,55 +138,96 @@ const PredictionDetail = () => {
       </div>
 
       <div className="options-section">
-        <h2>Options</h2>
+        <h2>Options & Bettors</h2>
         <div className="options-list">
-          {currentPrediction.odds?.map((option) => (
-            <div 
-              key={option.id} 
-              className={`option-card ${selectedOption === option.id ? 'selected' : ''} ${
-                currentPrediction.winningOptionId === option.id ? 'winner' : ''
-              }`}
-              onClick={() => canBet && setSelectedOption(option.id)}
-            >
-              <div className="option-header">
-                <h3>{option.text}</h3>
-                {currentPrediction.winningOptionId === option.id && (
-                  <span className="winner-badge">🏆 Winner</span>
+          {currentPrediction.options?.map((option) => {
+            const odds = currentPrediction.odds?.find(o => o.id === option.id);
+            const bettors = option.bettors || [];
+            const isExpanded = showBettors[option.id];
+            
+            return (
+              <div 
+                key={option.id} 
+                className={`option-card ${selectedOption === option.id ? 'selected' : ''} ${
+                  currentPrediction.winningOptionId === option.id ? 'winner' : ''
+                }`}
+              >
+                <div 
+                  className="option-clickable"
+                  onClick={() => canBet && setSelectedOption(option.id)}
+                >
+                  <div className="option-header">
+                    <h3>{option.text}</h3>
+                    {currentPrediction.winningOptionId === option.id && (
+                      <span className="winner-badge">🏆 Winner</span>
+                    )}
+                  </div>
+                  
+                  <div className="option-stats-detail">
+                    <div className="stat-item">
+                      <span className="stat-label">Odds</span>
+                      <span className="stat-value">{odds?.odds || '0.00'}x</span>
+                    </div>
+                    <div className="stat-item">
+                      <span className="stat-label">Pool Share</span>
+                      <span className="stat-value">{odds?.percentage || '0.0'}%</span>
+                    </div>
+                    <div className="stat-item">
+                      <span className="stat-label">Total Bets</span>
+                      <span className="stat-value">{option.totalBets}</span>
+                    </div>
+                    <div className="stat-item">
+                      <span className="stat-label">Total Coins</span>
+                      <span className="stat-value">{formatNumber(option.totalCoins)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {bettors.length > 0 && (
+                  <div className="bettors-section">
+                    <button 
+                      className="btn-toggle-bettors"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleBettors(option.id);
+                      }}
+                    >
+                      {isExpanded ? '▼' : '▶'} {bettors.length} Bettor{bettors.length !== 1 ? 's' : ''}
+                    </button>
+                    
+                    {isExpanded && (
+                      <div className="bettors-list">
+                        {bettors
+                          .sort((a, b) => b.amount - a.amount)
+                          .map((bettor, index) => (
+                            <div key={index} className="bettor-item">
+                              <span className="bettor-rank">#{index + 1}</span>
+                              <span className="bettor-name">{bettor.username}</span>
+                              <span className="bettor-amount">{formatNumber(bettor.amount)} coins</span>
+                              <span className="bettor-time">
+                                {new Date(bettor.placedAt).toLocaleString()}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {canResolve && (
+                  <button 
+                    className="btn-resolve"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleResolve(option.id);
+                    }}
+                  >
+                    Mark as Winner
+                  </button>
                 )}
               </div>
-              
-              <div className="option-stats-detail">
-                <div className="stat-item">
-                  <span className="stat-label">Odds</span>
-                  <span className="stat-value">{option.odds}x</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">Pool Share</span>
-                  <span className="stat-value">{option.percentage}%</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">Total Bets</span>
-                  <span className="stat-value">{option.totalBets}</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">Total Coins</span>
-                  <span className="stat-value">{option.totalCoins}</span>
-                </div>
-              </div>
-
-              {canResolve && (
-                <button 
-                  className="btn-resolve"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleResolve(option.id);
-                  }}
-                >
-                  Mark as Winner
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -180,7 +236,7 @@ const PredictionDetail = () => {
           <h2>Place Your Bet</h2>
           <div className="betting-form">
             <div className="form-group">
-              <label>Your Balance: {user?.coins || 0} coins</label>
+              <label>Your Balance: {formatNumber(user?.coins || 0)} coins</label>
               <input
                 type="number"
                 value={betAmount}

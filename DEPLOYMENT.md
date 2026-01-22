@@ -41,7 +41,7 @@ git push -u origin main
    - `PORT`: 5001 (or leave default)
    - `JWT_SECRET`: your_secure_random_string_here
    - `NODE_ENV`: production
-   - `INITIAL_COINS`: 1000
+   - `INITIAL_COINS`: 1000000
    - `COIN_REPLENISH_AMOUNT`: 500
    - `COIN_REPLENISH_INTERVAL_HOURS`: 6
 
@@ -53,8 +53,8 @@ git push -u origin main
 
 Create `frontend/.env.production`:
 ```env
-VITE_API_URL=https://your-backend-name.onrender.com/api
-VITE_SOCKET_URL=https://your-backend-name.onrender.com
+VITE_API_URL=https://gecko-rummy.onrender.com/api
+VITE_SOCKET_URL=https://gecko-rummy.onrender.com
 ```
 
 2. **Create New Static Site**
