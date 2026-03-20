@@ -1,7 +1,34 @@
+# Dependencies
 node_modules/
+vendor/
+.venv/
+__pycache__/
+
+# Environment
 .env
-*.log
-.DS_Store
+.env.*
+!.env.example
+
+# Build
 dist/
 build/
+*.egg-info/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Testing
 coverage/
+.pytest_cache/
+.nyc_output/
+
+# Docker
+docker-compose.override.yml
