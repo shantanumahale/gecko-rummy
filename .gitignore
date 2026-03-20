@@ -3,6 +3,7 @@ node_modules/
 vendor/
 .venv/
 __pycache__/
+target/
 
 # Environment
 .env
@@ -13,6 +14,7 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+bin/
 
 # IDE
 .idea/
@@ -32,3 +34,12 @@ coverage/
 
 # Docker
 docker-compose.override.yml
+
+# OS
+Thumbs.db
+
+# Rust
+services/trading-engine/target/
+
+# Go binaries
+services/*/bin/

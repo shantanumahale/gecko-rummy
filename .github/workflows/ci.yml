@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auth-service:
+    name: Auth Service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/auth-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: services/auth-service/node_modules
+          key: ${{ runner.os }}-node-auth-${{ hashFiles('services/auth-service/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-auth-
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  scales-wallet-service:
+    name: Scales Wallet Service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/scales-wallet-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-scales-wallet-${{ hashFiles('services/scales-wallet-service/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-scales-wallet-
+
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./cmd/server/
+
+  market-service:
+    name: Market Service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/market-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Cache Go modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: ${{ runner.os }}-go-market-${{ hashFiles('services/market-service/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-market-
+
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./cmd/server/
+
+  trading-engine:
+    name: Trading Engine
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/trading-engine
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry and build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            services/trading-engine/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('services/trading-engine/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - run: cargo fmt --check
+      - run: cargo clippy -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+
+  web-frontend:
+    name: Web Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: clients/web/node_modules
+          key: ${{ runner.os }}-node-web-${{ hashFiles('clients/web/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-web-
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
